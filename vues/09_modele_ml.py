@@ -69,3 +69,23 @@ with panneau("importances"):
 with st.expander(t("p.modele.limites")):
     st.markdown("\n".join(f"- {t(f'p.modele.l{i}')}" for i in range(1, 4)))
     st.caption(t("p.modele.comparaison_aide"))
+
+
+# ------------------------------------------------------------------ seuil interactif et courbe de gain
+import numpy as _np  # noqa: E402
+from sklearn.metrics import confusion_matrix as _cm  # noqa: E402
+
+if "test_y" in paquet:
+    y, p = _np.asarray(paquet["test_y"]), _np.asarray(paquet["test_p"])
+    v1, v2 = st.columns([1, 1], gap="medium")
+    with v1, panneau("gain"):
+        graph.afficher(graph.gain(y, p), t("v.gain_t"))
+    with v2, panneau("seuil"):
+        part = st.slider(t("v.seuil_libelle"), 1, 50, 10, key="seuil_part", format="%d %%")
+        seuil = float(_np.quantile(p, 1 - part / 100))
+        pred = p >= seuil
+        cm = _cm(y, pred)
+        rappel = cm[1, 1] / max(cm[1].sum(), 1)
+        precision = cm[1, 1] / max(cm[:, 1].sum(), 1)
+        graph.afficher(graph.matrice_confusion(cm.tolist()),
+                       t("v.seuil_t", part=part, rappel=t.pct(rappel, 0), precision=t.pct(precision, 0)))

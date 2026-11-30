@@ -75,3 +75,26 @@ for rang, r in enumerate(generateur.recommandations(), start=1):
 export = pd.DataFrame([{"priorite": priorites[c.priorite], "constat": c.titre, "preuve": c.preuve} for c in constats])
 st.download_button(t("p.reco.export"), export.to_csv(index=False, sep=";").encode("utf-8-sig"),
                    file_name="constats.csv", mime="text/csv")
+
+
+# ------------------------------------------------------------------ preuves complémentaires
+v1, v2 = st.columns(2, gap="medium")
+dernier_r = comptes.sort_values("annee").drop_duplicates("siren", keep="last")
+with v1, panneau("reco_liquidite"):
+    echant_r = dernier_r.sample(min(len(dernier_r), 30_000), random_state=5)
+    graph_r = ctx.graph
+    graph_r.afficher(graph_r.violons(echant_r.assign(liq=echant_r["ratio_de_liquidite"].clip(upper=800)), "liq",
+                                     t.libelle("variable", "ratio_de_liquidite")), t("v.reco_liquidite_t"))
+with v2, panneau("reco_autonomie"):
+    graph_r.afficher(graph_r.boites_par_niveau(echant_r.assign(autonomie_financiere=echant_r["autonomie_financiere"].clip(-100, 100)),
+                                               "autonomie_financiere",
+                                               t.libelle("variable", "autonomie_financiere")), t("v.reco_autonomie_t"))
+
+
+# ------------------------------------------------------------------ volume des signaux
+if len(observables) > 100:
+    with panneau("reco_volumes"):
+        graph_r.afficher(graph_r.sucettes(lignes.sort_values("volume", ascending=False)["signal"],
+                                          lignes.sort_values("volume", ascending=False)["volume"],
+                                          format_texte=lambda v: t.nombre(v), couleur=graph_r.couleur(1)),
+                         t("v.reco_volumes_t"))

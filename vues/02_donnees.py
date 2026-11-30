@@ -79,3 +79,18 @@ with st.expander(t("p.donnees.etapes")):
     st.dataframe(w, width="stretch")
 with st.expander(t("p.donnees.limites")):
     st.markdown("\n".join(f"- {t('hyp.' + cle)}" for cle in q["hypotheses"]))
+
+
+# ------------------------------------------------------------------ visuels complémentaires
+v1, v2 = st.columns(2, gap="medium")
+with v1, panneau("violons"):
+    echant_v = comptes.sample(min(len(comptes), 40_000), random_state=config.GRAINE)
+    graph.afficher(graph.violons(echant_v.assign(marge_ebe=echant_v["marge_ebe"].clip(-60, 60)), "marge_ebe",
+                                 t.libelle("variable", "marge_ebe")), t("v.violons_marge_t"))
+with v2, panneau("boites_ratios"):
+    longue = echant_v.melt(value_vars=["marge_ebe", "autonomie_financiere", "caf_sur_ca", "marge_nette"],
+                           var_name="ratio", value_name="valeur")
+    longue["ratio"] = longue["ratio"].map(lambda v: t.libelle("variable", v))
+    longue = longue[longue["valeur"].between(-100, 150)]
+    graph.afficher(graph.boites_groupes(longue, "ratio", "valeur", "%", list(longue["ratio"].unique())),
+                   t("v.boites_ratios_t"))

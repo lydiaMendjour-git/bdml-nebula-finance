@@ -65,3 +65,20 @@ tableau = par_annee.reset_index()[["annee", "entreprises", "ca_median", "marge_e
                                    "part_fp_negatifs", "endettement", "liquidite", "delai_clients", "score",
                                    "part_risque", "cessation"]].round(3)
 voir_donnees(t, tableau, "synthese_annuelle")
+
+
+# ------------------------------------------------------------------ visuels complémentaires
+v1, v2 = st.columns(2, gap="medium")
+with v1, panneau("heatmap_annees"):
+    d = comptes.merge(ent[["siren", "section"]], on="siren")
+    table = d.groupby(["section", "annee"], observed=True)["niveau"].apply(
+        lambda s: s.isin(["eleve", "critique"]).mean() * 100).unstack()
+    table = table[d.groupby("section", observed=True).size().reindex(table.index) >= 200]
+    graph.afficher(graph.carte_chaleur(table, ".0f", [t.libelle("section", s) for s in table.index]),
+                   t("v.heatmap_annees_t"))
+with v2, panneau("pentes"):
+    d = comptes.merge(ent[["siren", "region"]], on="siren")
+    a1, a2 = int(comptes["annee"].min()), int(comptes["annee"].max())
+    table = d[d["annee"].isin([a1, a2])].groupby(["region", "annee"], observed=True)["score"].mean().unstack().dropna()
+    table = table[table.index != "Outre-mer"]
+    graph.afficher(graph.halteres(table, a1, a2, lambda v: t.nombre(v, 1), t("commun.score")), t("v.pentes_t", a1=a1, a2=a2))

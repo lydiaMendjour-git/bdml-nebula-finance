@@ -54,3 +54,31 @@ with st.expander(t("p.accueil.en_savoir_plus")):
     st.markdown(f"**{t('p.accueil.questions_t')}**")
     st.markdown("\n".join(f"{i}. {t(f'p.accueil.q{i}')}" for i in range(1, 5)))
     st.markdown(f"**{t('p.accueil.parcours_t')}** — {t('p.accueil.parcours')}")
+
+
+# ------------------------------------------------------------------ visuels complémentaires
+v1, v2, v3 = st.columns(3, gap="medium")
+with v1, panneau("jauges"):
+    j1, j2 = st.columns(2)
+    with j1:
+        graph.afficher(graph.jauge_simple(m["score"], 100, t("kpi.score"), couleur=graph.couleur(0)))
+    with j2:
+        graph.afficher(graph.jauge_simple(m["part_fp_negatifs"] * 100, 30, t("kpi.part_fp_negatifs"), " %",
+                                          couleur=graph.couleur(2)))
+    j3, j4 = st.columns(2)
+    with j3:
+        graph.afficher(graph.jauge_simple(m["part_perte"] * 100, 60, t("kpi.part_perte"), " %", couleur=graph.couleur(3)))
+    with j4:
+        graph.afficher(graph.jauge_simple(m["marge_ebe"], 20, t("kpi.marge_ebe"), " %", couleur=graph.couleur(1)))
+with v2, panneau("sunburst"):
+    d = dernier.merge(ent[["siren", "section"]], on="siren")
+    d = d[d["section"].isin(d["section"].value_counts().head(8).index)]
+    soleil = d.assign(secteur=[t.libelle("section", s) for s in d["section"]],
+                      niveau_txt=[t.libelle("niveau", n) for n in d["niveau"]], n=1)
+    soleil = soleil.groupby(["secteur", "niveau_txt"], as_index=False)["n"].sum()
+    graph.afficher(graph.sunburst(soleil, ["secteur", "niveau_txt"], "n"), t("v.sunburst_t"))
+with v3, panneau("tailles"):
+    d = dernier.merge(ent[["siren", "taille"]], on="siren")
+    table = d.groupby(["taille", "niveau"], observed=True).size().unstack().reindex(config.CLASSES_EFFECTIF).dropna(how="all")
+    table.index = [t.libelle("taille", x) for x in table.index]
+    graph.afficher(graph.barres_niveaux_100(table, hauteur=420), t("v.tailles_t"))

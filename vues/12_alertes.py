@@ -73,3 +73,29 @@ with panneau("anomalies"):
                                       format_texte=lambda v: f"z = {t.nombre(v, 1, signe=True)}",
                                       couleurs=["#EF4444" if z > 0 else "#22C55E" for z in atypiques["z"]]))
         aide(t("def.alerte"))
+
+
+# ------------------------------------------------------------------ visuels complémentaires
+v1, v2 = st.columns(2, gap="medium")
+with v1, panneau("pareto"):
+    par_secteur = alertes["section"].map(lambda s: t.libelle("section", s)).value_counts()
+    graph.afficher(graph.pareto(par_secteur, t("p.alertes.nb")), t("v.pareto_t"))
+with v2, panneau("alertes_regions"):
+    alertes_r = alertes.merge(ent[["siren", "region"]], on="siren")["region"].value_counts().head(13)
+    graph.afficher(graph.sucettes(alertes_r.index, alertes_r.values, format_texte=lambda v: t.nombre(v),
+                                  couleur=graph.couleur(3)), t("v.alertes_regions_t"))
+with panneau("variations"):
+    graph.afficher(graph.histogramme(alertes["variation"].dropna(), "Δ score", nb=40), t("v.variations_t"))
+
+
+# ------------------------------------------------------------------ rangée supplémentaire
+w1, w2 = st.columns(2, gap="medium")
+with w1, panneau("motifs_donut"):
+    motifs_n = compte_motifs.rename(index=lambda m: t("motif." + m))
+    graph.afficher(graph.donut(motifs_n, [graph.couleur(i) for i in (2, 3, 1)], centre=f"<b>{t.nombre(len(alertes))}</b>"),
+                   t("v.motifs_t"))
+with w2, panneau("alertes_tailles"):
+    d = alertes.merge(ent[["siren", "taille"]], on="siren")
+    table = d.groupby(["taille", "niveau"], observed=True).size().unstack()
+    table.index = [t.libelle("taille", x) for x in table.index]
+    graph.afficher(graph.barres_niveaux_100(table), t("v.alertes_tailles_t"))

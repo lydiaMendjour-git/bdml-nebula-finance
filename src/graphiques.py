@@ -34,7 +34,7 @@ class FabriqueGraphiques:
         options.setdefault("width", "stretch")
         options.setdefault("config", CONFIG)
         options.setdefault("theme", None)  # fond transparent : le graphique se fond dans le panneau
-        st.plotly_chart(fig, **options)
+        return st.plotly_chart(fig, **options)
 
     def _fig(self, fig: go.Figure, hauteur: int = 360, legende: bool = True, haut: int | None = None) -> go.Figure:
         fig.update_layout(template="nebula", height=hauteur, showlegend=legende,
@@ -516,3 +516,144 @@ class FabriqueGraphiques:
         fig.update_yaxes(title=titre_axe)
         fig.update_xaxes(tickangle=-25)
         return self._fig(fig, 380)
+
+    # ------------------------------------------------------------------ visuels complémentaires
+    def barres_niveaux_100(self, table: pd.DataFrame, hauteur: int | None = None) -> go.Figure:
+        """Barres horizontales empilées à 100 % : répartition des niveaux de risque par groupe."""
+        parts = table.div(table.sum(axis=1), axis=0).fillna(0) * 100
+        parts = parts.sort_values([c for c in ["critique", "eleve"] if c in parts.columns], ascending=False)
+        fig = go.Figure()
+        for n in config.NIVEAUX:
+            if n not in parts.columns:
+                continue
+            fig.add_trace(go.Bar(y=list(parts.index), x=parts[n], name=self.t.libelle("niveau", n), orientation="h",
+                                 marker_color=config.COULEURS_NIVEAU[n], marker_line_color=self.p["fond"], marker_line_width=1,
+                                 text=[f"{v:.0f}" if v >= 8 else "" for v in parts[n]], textposition="inside",
+                                 insidetextfont=dict(color="#FFFFFF", size=11),
+                                 hovertemplate="%{y} · %{x:.1f} %<extra>" + self.t.libelle("niveau", n) + "</extra>"))
+        fig.update_layout(barmode="stack")
+        fig.update_xaxes(range=[0, 100], ticksuffix=" %")
+        fig.update_yaxes(autorange="reversed", type="category")
+        return self._fig(fig, hauteur or max(300, 26 * len(parts) + 90))
+
+    def sunburst(self, df: pd.DataFrame, chemin: list[str], valeur: str) -> go.Figure:
+        import plotly.express as px
+
+        carte = {self.t.libelle("niveau", n): config.COULEURS_NIVEAU[n] for n in config.NIVEAUX}
+        fig = px.sunburst(df, path=chemin, values=valeur, color=chemin[-1], color_discrete_map=carte)
+        fig.update_traces(marker=dict(line=dict(color=self.p["fond"], width=1.5)), insidetextorientation="radial",
+                          hovertemplate="%{label} : %{value:,.0f}<extra></extra>")
+        return self._fig(fig, 440, legende=False, haut=10)
+
+    def halteres(self, table: pd.DataFrame, a1, a2, format_texte, titre_axe: str = "") -> go.Figure:
+        """Haltères (dumbbell) : valeur de deux années pour chaque groupe."""
+        table = table.sort_values(a2, ascending=False)
+        fig = go.Figure()
+        for nom, ligne in table.iterrows():
+            hausse = ligne[a2] > ligne[a1]
+            fig.add_trace(go.Scatter(x=[ligne[a1], ligne[a2]], y=[nom, nom], mode="lines", showlegend=False,
+                                     line=dict(color="#EF4444" if hausse else "#22C55E", width=4), hoverinfo="skip"))
+        fig.add_trace(go.Scatter(x=table[a1], y=list(table.index), mode="markers", name=str(a1),
+                                 marker=dict(size=11, color=self.p["discret"]), hovertemplate="%{y} · %{x:.1f}<extra>" + str(a1) + "</extra>"))
+        fig.add_trace(go.Scatter(x=table[a2], y=list(table.index), mode="markers+text", name=str(a2),
+                                 marker=dict(size=13, color=self.couleur(0)), text=[format_texte(v) for v in table[a2]],
+                                 textposition="middle right", textfont=dict(color=self.p["texte2"], size=11), cliponaxis=False,
+                                 hovertemplate="%{y} · %{x:.1f}<extra>" + str(a2) + "</extra>"))
+        fig.update_yaxes(autorange="reversed", type="category", showgrid=False)
+        fig.update_xaxes(title=titre_axe)
+        return self._fig(fig, max(300, 28 * len(table) + 90))
+
+    def pentes(self, table: pd.DataFrame, a1, a2, format_texte) -> go.Figure:
+        """Graphique de pente : évolution de chaque groupe entre deux années."""
+        fig = go.Figure()
+        for i, (nom, ligne) in enumerate(table.iterrows()):
+            coul = "#EF4444" if ligne[a2] > ligne[a1] else "#22C55E"
+            fig.add_trace(go.Scatter(x=[str(a1), str(a2)], y=[ligne[a1], ligne[a2]], mode="lines+markers", name=str(nom),
+                                     line=dict(color=self._transparent(coul, 0.75), width=2), marker=dict(size=7),
+                                     hovertemplate=str(nom) + " · %{x} : %{y:.1f}<extra></extra>", showlegend=False))
+            fig.add_annotation(x=str(a2), y=ligne[a2], text=f"{nom} {format_texte(ligne[a2])}", showarrow=False,
+                               xanchor="left", xshift=8, font=dict(size=10, color=self.p["texte2"]))
+        fig.update_xaxes(type="category")
+        fig = self._fig(fig, 440, legende=False)
+        fig.update_layout(margin=dict(r=190))
+        return fig
+
+    def violons(self, df: pd.DataFrame, variable: str, titre_axe: str) -> go.Figure:
+        fig = go.Figure()
+        for n in config.NIVEAUX:
+            d = df.loc[df["niveau"] == n, variable].dropna()
+            coul = config.COULEURS_NIVEAU[n]
+            fig.add_trace(go.Violin(y=d, name=self.t.libelle("niveau", n), line_color=coul,
+                                    fillcolor=self._transparent(coul, 0.35), box_visible=True, meanline_visible=True,
+                                    points=False, spanmode="hard"))
+        fig.update_yaxes(title=titre_axe)
+        return self._fig(fig, 360, legende=False)
+
+    def boites_groupes(self, df: pd.DataFrame, groupe: str, variable: str, titre_axe: str, ordre: list) -> go.Figure:
+        fig = go.Figure()
+        for i, g in enumerate(ordre):
+            d = df.loc[df[groupe] == g, variable].dropna()
+            coul = self.couleur(i)
+            fig.add_trace(go.Box(x=d, name=str(g), orientation="h", marker_color=coul, boxpoints=False,
+                                 fillcolor=self._transparent(coul, 0.3), line=dict(width=1.6)))
+        fig.update_xaxes(title=titre_axe)
+        fig.update_yaxes(autorange="reversed")
+        return self._fig(fig, max(320, 30 * len(ordre) + 80), legende=False)
+
+    def densite(self, df: pd.DataFrame, x: str, y: str, titre_x: str, titre_y: str) -> go.Figure:
+        fig = go.Figure(go.Histogram2dContour(
+            x=df[x], y=df[y], colorscale=self.p["sequentielle"], ncontours=14, contours=dict(coloring="fill", showlines=False),
+            hovertemplate=titre_x + " %{x:.0f} · " + titre_y + " %{y:.0f}<extra></extra>", showscale=False))
+        fig.update_xaxes(title=titre_x)
+        fig.update_yaxes(title=titre_y)
+        return self._fig(fig, 380, legende=False)
+
+    def pareto(self, valeurs: pd.Series, titre_axe: str) -> go.Figure:
+        """Pareto : barres décroissantes et part cumulée (étiquettes), sans second axe."""
+        valeurs = valeurs.sort_values(ascending=False)
+        cumul = valeurs.cumsum() / valeurs.sum() * 100
+        couleurs = [self.couleur(2) if c <= 80 else self.couleur(0) for c in cumul]
+        fig = go.Figure(go.Bar(x=list(valeurs.index), y=valeurs.values, marker_color=couleurs, marker_cornerradius=4,
+                               text=[f"{c:.0f} %" for c in cumul], textposition="outside", cliponaxis=False,
+                               textfont=dict(color=self.p["texte2"], size=10),
+                               hovertemplate="%{x} : %{y:,.0f}<extra></extra>"))
+        fig.update_xaxes(tickangle=-35)
+        fig.update_yaxes(title=titre_axe)
+        return self._fig(fig, 380, legende=False, haut=26)
+
+    def coordonnees_paralleles(self, df: pd.DataFrame, variables: list[str], libelles: dict, couleur: str) -> go.Figure:
+        dims = [dict(label=libelles.get(v, v), values=df[v]) for v in variables]
+        fig = go.Figure(go.Parcoords(line=dict(color=df[couleur], colorscale=[[0, "#22C55E"], [0.5, "#F59E0B"], [1, "#C026D3"]],
+                                               showscale=True, colorbar=dict(thickness=10, outlinewidth=0)),
+                                     dimensions=dims, labelfont=dict(color=self.p["texte"], size=11),
+                                     tickfont=dict(color=self.p["discret"], size=9),
+                                     rangefont=dict(color=self.p["discret"], size=9)))
+        return self._fig(fig, 420, legende=False, haut=50)
+
+    def gain(self, y: np.ndarray, p: np.ndarray) -> go.Figure:
+        """Courbe de gain cumulé : part des cessations captées en contrôlant x % des entreprises."""
+        ordre = np.argsort(-p)
+        capte = np.cumsum(y[ordre]) / max(y.sum(), 1) * 100
+        part = np.arange(1, len(y) + 1) / len(y) * 100
+        pas = max(1, len(y) // 300)
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(x=[0, 100], y=[0, 100], mode="lines", line=dict(dash="dot", color=self.p["discret"]),
+                                 name=self.t("g.hasard"), hoverinfo="skip"))
+        fig.add_trace(go.Scatter(x=part[::pas], y=capte[::pas], mode="lines", fill="tozeroy", name=self.t("g.modele"),
+                                 line=dict(width=2.5, color=self.couleur(3)), fillcolor=self._transparent(self.couleur(3), 0.15),
+                                 hovertemplate="%{x:.0f} % → %{y:.0f} %<extra></extra>"))
+        i20 = int(len(y) * 0.2)
+        fig.add_annotation(x=20, y=capte[i20], text=f"<b>20 % → {capte[i20]:.0f} %</b>", showarrow=True, ax=40, ay=30,
+                           font=dict(color=self.p["texte"]))
+        fig.update_xaxes(title=self.t("g.part_controlee"), ticksuffix=" %")
+        fig.update_yaxes(title=self.t("g.cessations_captees"), ticksuffix=" %")
+        return self._fig(fig, 360)
+
+    def jauge_simple(self, valeur: float, maximum: float, titre: str, suffixe: str = "", couleur: str | None = None) -> go.Figure:
+        fig = go.Figure(go.Indicator(
+            mode="gauge+number", value=valeur, title=dict(text=titre, font=dict(size=13, color=self.p["texte2"])),
+            number=dict(suffix=suffixe, font=dict(size=30, color=self.p["texte"]), valueformat=".1f"),
+            gauge=dict(axis=dict(range=[0, maximum], tickfont=dict(color=self.p["discret"], size=9)),
+                       bar=dict(color=couleur or self.couleur(0), thickness=0.3), bgcolor="rgba(0,0,0,0)", borderwidth=0,
+                       steps=[dict(range=[0, maximum], color=self.p["grille"])])))
+        return self._fig(fig, 210, legende=False, haut=40)

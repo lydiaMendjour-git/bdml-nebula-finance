@@ -171,6 +171,7 @@ class ModeleRisque:
             "importances": self._importances(modeles_ok[meilleur]),
             "pr": {"precision": precision[::pas].tolist(), "rappel": rappel[::pas].tolist()},
             "calibration": calibration.to_dict(orient="list"), "histo_scores": histo,
+            "test_y": y_test.to_numpy().astype("int8"), "test_p": p_best.astype("float32"),
         }
         self.paquet["shap"] = self._shap(modeles_ok[meilleur], test)
         return self.paquet

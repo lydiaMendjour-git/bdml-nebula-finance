@@ -78,3 +78,28 @@ with panneau("effets"):
     graph.afficher(graph.barres_h(effets.index, effets.values, couleurs=couleurs,
                                   format_texte=lambda v: t.nombre(v, 1, signe=True)), t("p.simulateur.effet"))
     aide(t("p.simulateur.effet_aide"))
+
+
+# ------------------------------------------------------------------ position dans la distribution
+from src.chargement import ChargeurDonnees as _CD  # noqa: E402
+
+with panneau("sim_histo"):
+    scores = _CD.comptes()
+    scores = scores[scores["annee"] == int(base["annee"].iloc[0])]["score"]
+    fig = graph.histogramme(scores, t("commun.score"), nb=30)
+    fig.add_vline(x=float(s_avant), line_color="#EF4444", line_width=3, annotation_text=t("p.simulateur.avant"),
+                  annotation_font_color="#EF4444")
+    fig.add_vline(x=float(s_apres), line_color="#22C55E", line_width=3, line_dash="dot",
+                  annotation_text=t("p.simulateur.apres"), annotation_position="bottom right",
+                  annotation_font_color="#22C55E")
+    graph.afficher(fig, t("v.sim_histo_t"))
+
+
+# ------------------------------------------------------------------ probabilités avant / après
+w1, w2 = st.columns(2, gap="medium")
+with w1, panneau("sim_p_avant"):
+    graph.afficher(graph.jauge_simple(float(p_avant) * 100, 100, t("v.sim_p_t") + " · " + t("p.simulateur.avant"), " %",
+                                      couleur="#EF4444"))
+with w2, panneau("sim_p_apres"):
+    graph.afficher(graph.jauge_simple(float(p_apres) * 100, 100, t("v.sim_p_t") + " · " + t("p.simulateur.apres"), " %",
+                                      couleur="#22C55E"))

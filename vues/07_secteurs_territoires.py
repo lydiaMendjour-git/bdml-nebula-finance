@@ -91,3 +91,26 @@ with d2, panneau("drill_ent"):
     if selection and selection.selection.rows:
         st.session_state["siren_fiche"] = top_ent.iloc[selection.selection.rows[0]]["siren"]
         st.switch_page("vues/06_fiche_client.py")
+
+
+# ------------------------------------------------------------------ visuels complémentaires (sélection croisée par région)
+from src.filtres import TOUS as TOUS_DEP  # noqa: E402
+
+v1, v2 = st.columns(2, gap="medium")
+with v1, panneau("regions_100"):
+    d = dernier.merge(ent[["siren", "region"]], on="siren")
+    table = d.groupby(["region", "niveau"], observed=True).size().unstack()
+    evenement = graph.afficher(graph.barres_niveaux_100(table), t("v.regions_100_t"), on_select="rerun",
+                               selection_mode="points", key="terr_regions")
+    if evenement and evenement.selection and evenement.selection.points:
+        region_cliquee = evenement.selection.points[0].get("y")
+        if region_cliquee in config.REGIONS_DEPARTEMENTS and st.session_state.get("f_region") != region_cliquee:
+            st.session_state["f_region"] = region_cliquee
+            st.session_state["f_dep"] = TOUS_DEP
+            st.rerun()
+    aide(t("v.selection_region_aide"))
+with v2, panneau("boites_regions"):
+    d = dernier.merge(ent[["siren", "region"]], on="siren")
+    ordre = d.groupby("region", observed=True)["score"].median().sort_values(ascending=False).index.tolist()
+    graph.afficher(graph.boites_groupes(d.sample(min(len(d), 40_000), random_state=3), "region", "score",
+                                        t("commun.score"), ordre), t("v.boites_regions_t"))

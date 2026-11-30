@@ -59,3 +59,32 @@ valeurs = par_groupe.loc[[g for g in groupes if g in par_groupe.index], ["entrep
 valeurs.loc[t("commun.france")] = [len(dernier)] + [france[k] for k in INDICATEURS]
 valeurs.index = [fmt(i) if i != t("commun.france") else i for i in valeurs.index]
 voir_donnees(t, valeurs.rename(columns=libelles).round(3).reset_index(names=nom_dim), "benchmark")
+
+
+# ------------------------------------------------------------------ visuels complémentaires
+v1, v2 = st.columns(2, gap="medium")
+with v1, panneau("bench_radar"):
+    rangs = indices.T.clip(0, 250) / 2.5
+    graph.afficher(graph.radar(rangs.fillna(0), list(indices.index)), t("v.bench_radar_t"))
+with v2, panneau("bench_100"):
+    d = dernier.merge(ent[["siren", dim]], on="siren")
+    d = d[d[dim].isin(groupes)]
+    table = d.groupby([dim, "niveau"], observed=True).size().unstack()
+    table.index = [fmt(i) for i in table.index]
+    graph.afficher(graph.barres_niveaux_100(table), t("v.bench_100_t"))
+with panneau("bench_boites"):
+    d = d.assign(groupe=[fmt(x) for x in d[dim]])
+    graph.afficher(graph.boites_groupes(d, "groupe", "score", t("commun.score"), [fmt(g) for g in groupes]),
+                   t("v.bench_boites_t"))
+
+
+# ------------------------------------------------------------------ évolution sur deux ans
+with panneau("bench_halteres"):
+    d2 = comptes.merge(ent[["siren", dim]], on="siren")
+    d2 = d2[d2[dim].isin(groupes)]
+    a1, a2 = int(comptes["annee"].max()) - 1, int(comptes["annee"].max())
+    table = d2[d2["annee"].isin([a1, a2])].groupby([dim, "annee"], observed=True)["score"].mean().unstack()
+    if a1 in table.columns and a2 in table.columns:
+        table.index = [fmt(i) for i in table.index]
+        graph.afficher(graph.halteres(table.dropna(), a1, a2, lambda v: t.nombre(v, 1), t("commun.score")),
+                       t("v.bench_halteres_t", a1=a1, a2=a2))

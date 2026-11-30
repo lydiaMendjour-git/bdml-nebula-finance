@@ -106,3 +106,40 @@ with panneau("alertes"):
     st.markdown("".join(lignes), unsafe_allow_html=True)
     if st.button(t("p.tableau.alertes_bouton")):
         st.switch_page("vues/12_alertes.py")
+
+
+# ------------------------------------------------------------------ visuels complémentaires (sélection croisée)
+v1, v2 = st.columns([1.2, 1], gap="medium")
+with v1, panneau("secteurs_100"):
+    d = annee_courante.merge(ent[["siren", "section"]], on="siren")
+    table = d.groupby(["section", "niveau"], observed=True).size().unstack()
+    table = table[table.sum(axis=1) >= 30]
+    codes = {t.libelle("section", s): s for s in table.index}
+    table.index = [t.libelle("section", s) for s in table.index]
+    evenement = graph.afficher(graph.barres_niveaux_100(table), t("v.secteurs_100_t"), on_select="rerun",
+                               selection_mode="points", key="tb_secteurs")
+    if evenement and evenement.selection and evenement.selection.points:
+        secteur = evenement.selection.points[0].get("y")
+        if secteur in codes and st.session_state.get("f_sections") != [codes[secteur]]:
+            st.session_state["f_sections"] = [codes[secteur]]
+            st.rerun()
+    aide(t("v.selection_aide"))
+with v2, panneau("halteres"):
+    d = local[local["annee"].isin([annee - 1, annee])].merge(ent[["siren", "section"]], on="siren")
+    table = d.groupby(["section", "annee"], observed=True)["niveau"].apply(
+        lambda s: s.isin(["eleve", "critique"]).mean() * 100).unstack()
+    if annee - 1 in table.columns and annee in table.columns:
+        table = table.dropna().sort_values(annee, ascending=False).head(12)
+        table.index = [t.libelle("section", s) for s in table.index]
+        graph.afficher(graph.halteres(table, annee - 1, annee, lambda v: f"{t.nombre(v, 0)} %", "%"),
+                       t("v.halteres_t", a1=annee - 1, a2=annee))
+with panneau("densite"):
+    dd = annee_courante.dropna(subset=["taux_d_endettement", "marge_ebe"])
+    dd = dd[dd["taux_d_endettement"].between(0, 250) & dd["marge_ebe"].between(-25, 35)]
+    graph.afficher(graph.densite(dd.sample(min(len(dd), 20_000), random_state=2), "taux_d_endettement", "marge_ebe",
+                                 t.libelle("variable", "taux_d_endettement"), t.libelle("variable", "marge_ebe")),
+                   t("v.densite_t"))
+if st.session_state.get("f_sections"):
+    if st.button(t("v.reinitialiser_selection"), type="secondary"):
+        st.session_state["f_sections"] = []
+        st.rerun()

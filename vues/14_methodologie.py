@@ -1,5 +1,6 @@
 """Page 14 — Méthodologie : définitions, méthodes, organisation du code, reproduction."""
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -21,6 +22,25 @@ with panneau("pipeline"):
     ctx.graph.afficher(ctx.graph.sankey(etapes, [0, 0, 1, 2, 3, 4, 4, 5, 6], [1, 2, 3, 3, 4, 5, 7, 6, 7],
                                         [3_434_123, 120_000, 3_434_123, 120_000, v, v, v, v, v], hauteur=360),
                        t("p.methodo.pipeline_t"))
+
+v1, v2 = st.columns(2, gap="medium")
+paquet = ChargeurDonnees.modele().paquet
+with v1, panneau("echelle_score"):
+    # Lecture du score : 100 × p / (p + p̄) ; bandes des quatre niveaux de risque
+    p = np.linspace(0, 0.3, 200)
+    score = 100 * p / (p + paquet["taux_moyen"])
+    fig = ctx.graph.lignes(pd.DataFrame({t("commun.score"): score}, index=p * 100), ".0f", t("commun.score"))
+    for bas, haut, n in zip([0] + config.SEUILS_SCORE, config.SEUILS_SCORE + [100], config.NIVEAUX):
+        fig.add_hrect(y0=bas, y1=haut, fillcolor=config.COULEURS_NIVEAU[n], opacity=0.12, line_width=0,
+                      annotation_text=t.libelle("niveau", n), annotation_position="right")
+    fig.update_xaxes(title=t("g.proba_predite"), ticksuffix=" %", dtick=5)
+    fig.update_layout(showlegend=False)
+    ctx.graph.afficher(fig, t("v.echelle_t", p=t.pct(paquet["taux_moyen"], 1)))
+with v2, panneau("decoupage"):
+    taux = pd.Series({f"{t('p.modele.donnees')} ({t.nombre(paquet['n_app'])})": paquet["positifs_app"] / paquet["n_app"] * 100,
+                      f"{t('p.modele.test')} ({t.nombre(paquet['n_test'])})": paquet["positifs_test"] / paquet["n_test"] * 100})
+    ctx.graph.afficher(ctx.graph.sucettes(taux.index, taux.values, format_texte=lambda x: f"{t.nombre(x, 2)} %",
+                                          couleur="#EF4444", hauteur=260), t("v.decoupage_t"))
 
 titre_section(t("p.methodo.definitions"), "📐")
 definitions = pd.DataFrame([

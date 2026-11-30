@@ -82,3 +82,36 @@ with d, panneau("profils"):
     st.dataframe(affichage.style.format("{:.2f}").background_gradient(subset=[t("commun.score")], cmap="Purples"),
                  width="stretch")
     aide(t("p.segmentation.profils_aide"))
+
+
+# ------------------------------------------------------------------ visuels complémentaires
+v1, v2 = st.columns(2, gap="medium")
+with v1, panneau("seg_radar"):
+    centiles = points[VARIABLES].rank(pct=True) * 100
+    radar = centiles.groupby(points["segment"]).median()
+    radar.index = [noms[s] for s in radar.index]
+    radar.columns = [t.libelle("variable", v) for v in VARIABLES]
+    graph.afficher(graph.radar(radar, list(radar.columns)), t("v.seg_radar_t"))
+with v2, panneau("seg_cessation"):
+    taux = points.groupby("segment")["cessation_24m"].mean() * 100
+    taux.index = [noms[s] for s in taux.index]
+    taux = taux.sort_values(ascending=False)
+    graph.afficher(graph.sucettes(taux.index, taux.values, format_texte=lambda v: f"{t.nombre(v, 1)} %",
+                                  couleur="#EF4444"), t("v.seg_cessation_t"))
+with panneau("seg_paralleles"):
+    echant_p = points.sample(min(len(points), 1500), random_state=4)
+    graph.afficher(graph.coordonnees_paralleles(echant_p, VARIABLES + ["score"],
+                                                {v: t.libelle("variable", v) for v in VARIABLES} | {"score": t("commun.score")},
+                                                "score"), t("v.seg_paralleles_t"))
+
+
+# ------------------------------------------------------------------ rangée supplémentaire
+w1, w2 = st.columns(2, gap="medium")
+with w1, panneau("seg_donut"):
+    tailles = points["segment"].map(noms).value_counts()
+    graph.afficher(graph.donut(tailles, [graph.couleur(i) for i in range(len(tailles))],
+                               centre=f"<b>{t.nombre(len(points))}</b>"), t("v.seg_donut_t"))
+with w2, panneau("seg_boites"):
+    pts = points.assign(nom_segment=points["segment"].map(noms))
+    ordre = pts.groupby("nom_segment")["score"].median().sort_values(ascending=False).index.tolist()
+    graph.afficher(graph.boites_groupes(pts, "nom_segment", "score", t("commun.score"), ordre), t("v.seg_boites_t"))

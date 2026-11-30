@@ -128,3 +128,15 @@ with d, panneau("shap"):
         poids = contrib / contrib.sum() if abs(contrib.sum()) > 1e-9 else contrib * 0
         graph.afficher(graph.cascade(poids * ecart, base, float(dernier["score"]), libelles), t("p.fiche.shap_t"))
         aide(t("p.fiche.shap_aide"))
+
+
+# ------------------------------------------------------------------ historique du score
+with panneau("historique_score"):
+    toutes_ent = ChargeurDonnees.entreprises()
+    meme = comptes[comptes["siren"].isin(toutes_ent.loc[toutes_ent["section"] == fiche["section"], "siren"])]
+    historique_score = pd.DataFrame({
+        nom[:28]: historique.set_index("annee")["score"],
+        t("commun.moyenne") + " " + t("commun.secteur").lower(): meme.groupby("annee")["score"].mean(),
+        t("commun.france"): comptes.groupby("annee")["score"].mean(),
+    })
+    graph.afficher(graph.lignes(historique_score, ".1f", t("commun.score")), t("v.fiche_historique_t"))
