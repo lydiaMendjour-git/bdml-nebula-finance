@@ -4,7 +4,7 @@
 Un bloc par page, avec une durée indicative ; les chiffres sont ceux affichés sans filtre.
 
 **Accueil & enjeux (~15 s)**
-Bonjour, je vous présente NEBULA, un tableau de bord qui repère les entreprises fragiles. J'ai travaillé sur près de 120 000 entreprises réelles. Sur la période, 36 % sont en risque élevé ou critique, et environ 4 % cessent leur activité dans les deux ans.
+Bonjour, je vous présente NEBULA, un tableau de bord qui repère les entreprises fragiles. J'ai travaillé sur près de 120 000 entreprises réelles. D'après le dernier bilan déposé par chacune, 36 % sont en risque élevé ou critique. C'est plus que les 29 % de 2024, car les entreprises qui arrêtent de déposer leurs comptes sont souvent fragiles. Environ 4 % cessent leur activité dans les deux ans.
 
 **Données & qualité (~15 s)**
 Les données viennent de data.gouv.fr, par l'API : 3,4 millions de bilans de l'INPI, croisés avec la base Sirene de l'Insee. L'entonnoir montre le nettoyage : doublons retirés, échantillon, puis 352 619 exercices analysés. Près d'un tiers des comptes sont partiellement confidentiels.

@@ -125,8 +125,9 @@ TEXTES: dict[str, tuple[str, str]] = {
         "Problem → Data & quality → KPIs → Analysis (trends, sectors, territories, benchmark) → Risk model → "
         "Alerts → Recommendations."),
     "p.accueil.chiffres_t": ("L'échantillon en un coup d'œil", "The sample at a glance"),
-    "p.accueil.graph_t": ("{pct} des entreprises de l'échantillon sont aujourd'hui en risque élevé ou critique",
-                          "{pct} of the sampled companies are currently at high or critical risk"),
+    "p.accueil.graph_t": ("{pct} des entreprises sont en risque élevé ou critique d'après leur dernier bilan déposé",
+                          "{pct} of companies are at high or critical risk based on their latest filed accounts"),
+    "p.accueil.dernier_bilan": ("d'après le dernier bilan de chaque entreprise", "based on each company's latest accounts"),
     "p.accueil.graph_aide": ("Répartition des entreprises selon le niveau de risque de leur dernier exercice. "
                              "Le score vaut 50 quand le risque est égal au taux moyen de cessation.",
                              "Companies by risk level of their latest financial year. The score is 50 when the "

@@ -23,7 +23,8 @@ kpis([
     {"libelle": t("kpi.entreprises"), "valeur": t.nombre(m["entreprises"]), "icone": "🏢"},
     {"libelle": t("kpi.ca_total"), "valeur": t.euros(m["ca_total"]), "icone": "💶"},
     {"libelle": t("kpi.score"), "valeur": t.nombre(m["score"], 1), "unite": t("unite.sur100"), "icone": "🎯"},
-    {"libelle": t("kpi.part_risque"), "valeur": t.pct(m["part_risque"]), "icone": "🔥"},
+    {"libelle": t("kpi.part_risque"), "valeur": t.pct(m["part_risque"]), "icone": "🔥",
+     "detail": t("p.accueil.dernier_bilan")},
     {"libelle": t("kpi.cessation"), "valeur": t.pct(calc.mesures(comptes)["cessation"]), "icone": "🚪",
      "aide": t("def.cessation")},
 ])
