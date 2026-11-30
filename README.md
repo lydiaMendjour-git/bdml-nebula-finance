@@ -2,7 +2,7 @@
 
 ## Application en ligne
 
-👉 **https://<nom>.streamlit.app** (adresse définitive à compléter après le déploiement sur Streamlit Community Cloud)
+👉 **https://nebula-risk-bdml.streamlit.app** (Streamlit Community Cloud)
 
 Code source : https://github.com/lydiaMendjour-git/bdml-nebula-finance
 
