@@ -1,0 +1,209 @@
+{
+  "etapes": [
+    {
+      "table": "ratios",
+      "etape": "lecture (exercices 2020-2024)",
+      "lignes_avant": 0,
+      "lignes_apres": 3434123,
+      "ecart": 3434123,
+      "detail": "ratios_2020_2024.parquet"
+    },
+    {
+      "table": "ratios",
+      "etape": "SIREN et date de clôture valides",
+      "lignes_avant": 3434123,
+      "lignes_apres": 3434123,
+      "ecart": 0,
+      "detail": ""
+    },
+    {
+      "table": "ratios",
+      "etape": "suppression des doublons exacts",
+      "lignes_avant": 3434123,
+      "lignes_apres": 3434123,
+      "ecart": 0,
+      "detail": ""
+    },
+    {
+      "table": "ratios",
+      "etape": "un bilan par entreprise et par année",
+      "lignes_avant": 3434123,
+      "lignes_apres": 3411713,
+      "ecart": -22410,
+      "detail": "priorité : complet (C) > simplifié (S) > consolidé (K)"
+    },
+    {
+      "table": "ratios",
+      "etape": "échantillon aléatoire de 120 000 entreprises",
+      "lignes_avant": 3411713,
+      "lignes_apres": 353021,
+      "ecart": -3058692,
+      "detail": "1 159 511 entreprises disponibles"
+    },
+    {
+      "table": "comptes",
+      "etape": "jointure avec Sirene",
+      "lignes_avant": 353021,
+      "lignes_apres": 353014,
+      "ecart": -7,
+      "detail": "clé SIREN"
+    },
+    {
+      "table": "comptes",
+      "etape": "suppression des comptes vides",
+      "lignes_avant": 353014,
+      "lignes_apres": 352619,
+      "ecart": -395,
+      "detail": ""
+    }
+  ],
+  "manquants": {
+    "chiffre_d_affaires": 0.08,
+    "marge_brute": 0.0,
+    "ebe": 0.0,
+    "ebit": 0.0,
+    "resultat_net": 0.0,
+    "taux_d_endettement": 0.03,
+    "ratio_de_liquidite": 1.77,
+    "ratio_de_vetuste": 22.16,
+    "autonomie_financiere": 0.02,
+    "poids_bfr_exploitation_sur_ca": 40.96,
+    "couverture_des_interets": 27.81,
+    "caf_sur_ca": 40.96,
+    "capacite_de_remboursement": 27.75,
+    "marge_ebe": 40.96,
+    "resultat_courant_avant_impots_sur_ca": 40.96,
+    "poids_bfr_exploitation_sur_ca_jours": 40.96,
+    "rotation_des_stocks_jours": 40.96,
+    "credit_clients_jours": 40.96,
+    "credit_fournisseurs_jours": 25.55,
+    "evolution_ca": 62.48
+  },
+  "controles": {
+    "validite": {
+      "siren_ou_date_invalides": 0
+    },
+    "doublons": {
+      "lignes_identiques": 0,
+      "bilans_multiples_ecartes": 22410
+    },
+    "confidentialite": {
+      "Public": 2391297,
+      "Partiellement confidentiel": 973809,
+      "Partiellement confidentiel (RAPCAC)": 44544,
+      "Publication simplifiee": 2063
+    },
+    "types_bilan": {
+      "C": 2634076,
+      "S": 776087,
+      "K": 1550
+    },
+    "echantillon": {
+      "entreprises_disponibles": 1159511,
+      "entreprises_tirees": 120000
+    },
+    "valeurs_impossibles": {
+      "chiffre_affaires_negatif": 288,
+      "comptes_entierement_vides": 395,
+      "ratios_sur_ca_sans_ca": 144831
+    },
+    "winsorisation": {
+      "taux_d_endettement": {
+        "p1": -2899.884,
+        "p99": 4776.672,
+        "valeurs_bornees": 7058
+      },
+      "ratio_de_liquidite": {
+        "p1": 0.0,
+        "p99": 35863.017,
+        "valeurs_bornees": 3624
+      },
+      "ratio_de_vetuste": {
+        "p1": 0.0,
+        "p99": 100.0,
+        "valeurs_bornees": 353
+      },
+      "autonomie_financiere": {
+        "p1": -377.666,
+        "p99": 113.659,
+        "valeurs_bornees": 7058
+      },
+      "poids_bfr_exploitation_sur_ca": {
+        "p1": -1378.658,
+        "p99": 3337.733,
+        "valeurs_bornees": 4164
+      },
+      "couverture_des_interets": {
+        "p1": -2714.151,
+        "p99": 389.304,
+        "valeurs_bornees": 5092
+      },
+      "caf_sur_ca": {
+        "p1": -645.889,
+        "p99": 793.995,
+        "valeurs_bornees": 4164
+      },
+      "capacite_de_remboursement": {
+        "p1": -172.703,
+        "p99": 117.044,
+        "valeurs_bornees": 5096
+      },
+      "marge_ebe": {
+        "p1": -739.928,
+        "p99": 94.225,
+        "valeurs_bornees": 4164
+      },
+      "resultat_courant_avant_impots_sur_ca": {
+        "p1": -837.202,
+        "p99": 712.178,
+        "valeurs_bornees": 4164
+      },
+      "poids_bfr_exploitation_sur_ca_jours": {
+        "p1": -4963.167,
+        "p99": 12015.838,
+        "valeurs_bornees": 4164
+      },
+      "rotation_des_stocks_jours": {
+        "p1": 0.0,
+        "p99": 974.277,
+        "valeurs_bornees": 2194
+      },
+      "credit_clients_jours": {
+        "p1": 0.0,
+        "p99": 842.469,
+        "valeurs_bornees": 2105
+      },
+      "credit_fournisseurs_jours": {
+        "p1": 0.0,
+        "p99": 2359.105,
+        "valeurs_bornees": 3261
+      }
+    },
+    "jointure_sirene": {
+      "entreprises_echantillon": 120000,
+      "trouvees_dans_sirene": 119997,
+      "sans_siege_localise": 256,
+      "sans_secteur": 140,
+      "noms_masques": 808,
+      "cessees": 15402
+    },
+    "volumes_finaux": {
+      "comptes": 352619,
+      "entreprises": 119826
+    },
+    "modele": {
+      "meilleur": "XGBoost",
+      "taux_cessation": 0.03930001900591999
+    }
+  },
+  "hypotheses": [
+    "echantillon",
+    "bilans",
+    "winsorisation",
+    "confidentialite",
+    "cible",
+    "sirene_actuel",
+    "noms",
+    "sans_defaillance"
+  ]
+}
