@@ -8,8 +8,8 @@ from __future__ import annotations
 from pathlib import Path
 
 NOM_APP = "NEBULA"
-# Adresse de l'application en ligne (Streamlit Community Cloud), à compléter après déploiement
-URL_APPLICATION = "https://<nom>.streamlit.app"
+# Adresse de l'application en ligne (Streamlit Community Cloud)
+URL_APPLICATION = "https://nebula-risk-bdml.streamlit.app"
 SOUS_NOM = "Risk Intelligence"
 
 # ---------------------------------------------------------------------------
